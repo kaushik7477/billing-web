@@ -382,13 +382,13 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
           </div>
         </div>
 
-        {/* Right: Manager / Stamp Signature Area */}
+        {/* Right: Stamp Area */}
         <div className="text-center w-52 relative">
           <div className={`h-16 flex items-center justify-center relative ${!isNonGST && showManagerSign ? '' : 'invisible'}`}>
             {!isNonGST && (
               <img
-                src={`data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80' viewBox='0 0 240 80'><g fill='none' stroke='%231a365d'><circle cx='50' cy='40' r='32' stroke-width='2' stroke-dasharray='4 2'/><circle cx='50' cy='40' r='27' stroke-width='1'/><text x='50' y='36' font-size='7' font-weight='bold' fill='%231a365d' text-anchor='middle' stroke='none'>${encodeURIComponent(hotel.name.toUpperCase())}</text><text x='50' y='46' font-size='6' fill='%231a365d' text-anchor='middle' stroke='none'>★ DIGHA ★</text><path d='M95 50 Q110 20 125 45 T155 35 T180 55 T215 30' stroke-width='2.5' stroke-linecap='round'/><path d='M90 60 Q150 55 220 52' stroke-width='1.8' stroke-linecap='round'/></g></svg>`}
-                alt="Manager Signature & Stamp"
+                src={`data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80' viewBox='0 0 240 80'><g fill='none' stroke='%231a365d'><circle cx='120' cy='40' r='32' stroke-width='2' stroke-dasharray='4 2'/><circle cx='120' cy='40' r='27' stroke-width='1'/><text x='120' y='36' font-size='${hotel.name.length > 14 ? 5 : 7}' font-weight='bold' fill='%231a365d' text-anchor='middle' stroke='none'>${encodeURIComponent(hotel.name.toUpperCase())}</text><text x='120' y='46' font-size='6' fill='%231a365d' text-anchor='middle' stroke='none'>★ DIGHA ★</text></g></svg>`}
+                alt="Hotel Stamp"
                 className="max-h-16 object-contain pointer-events-none"
               />
             )}

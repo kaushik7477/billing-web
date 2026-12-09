@@ -108,7 +108,7 @@ export default function RoomMatrixView({
     },
     {
       hotelId: 'hotel-3',
-      name: 'Hotel Sea Pearl',
+      name: 'HOTEL OCEAN BLISS',
       number: 'Property #3',
       activeBorder: 'border-2 border-indigo-600 ring-2 ring-indigo-500/20 bg-indigo-50/90 shadow-md',
       inactiveBorder: 'border border-indigo-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 shadow-xs',
@@ -154,7 +154,7 @@ export default function RoomMatrixView({
 
     // 3. Fallback bill reconstruction to ensure bill preview modal always opens
     if (!matchingBill) {
-      const hotelName = room.hotelId === 'hotel-1' ? 'Hotel Rojana' : room.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'Hotel Sea Pearl';
+      const hotelName = room.hotelId === 'hotel-1' ? 'Hotel Rojana' : room.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'HOTEL OCEAN BLISS';
       const tariff = room.defaultRent || room.pricePerDay || 1500;
       matchingBill = {
         invoiceNo: room.currentInvoiceNo || `INV-${room.roomNumber}`,
@@ -227,7 +227,7 @@ export default function RoomMatrixView({
   const cleaningCount = currentHotelRooms.filter(r => r.displayStatus === 'maintenance').length;
 
   const currentHotelObj = hotels.find(h => h.hotelId === selectedHotelId) || {
-    name: selectedHotelId === 'hotel-1' ? 'Hotel Rojana' : selectedHotelId === 'hotel-2' ? 'HOTEL SERENA' : selectedHotelId === 'hotel-3' ? 'Hotel Sea Pearl' : 'All 3 Properties'
+    name: selectedHotelId === 'hotel-1' ? 'Hotel Rojana' : selectedHotelId === 'hotel-2' ? 'HOTEL SERENA' : selectedHotelId === 'hotel-3' ? 'HOTEL OCEAN BLISS' : 'All 3 Properties'
   };
 
   return (
@@ -586,7 +586,7 @@ export default function RoomMatrixView({
                           {/* Hotel Label if All view */}
                           {selectedHotelId === 'all' && (
                             <div className="text-[10px] font-mono text-blue-700 mt-1 font-semibold">
-                              {room.hotelId === 'hotel-1' ? 'Hotel Rojana' : room.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'Hotel Sea Pearl'}
+                              {room.hotelId === 'hotel-1' ? 'Hotel Rojana' : room.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'HOTEL OCEAN BLISS'}
                             </div>
                           )}
 
@@ -682,7 +682,7 @@ export default function RoomMatrixView({
               <div className="flex justify-between">
                 <span className="text-slate-500">Property:</span>
                 <span className="font-bold text-slate-900">
-                  {roomInfoModal.hotelId === 'hotel-1' ? 'Hotel Rojana' : roomInfoModal.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'Hotel Sea Pearl'}
+                  {roomInfoModal.hotelId === 'hotel-1' ? 'Hotel Rojana' : roomInfoModal.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'HOTEL OCEAN BLISS'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -765,7 +765,7 @@ export default function RoomMatrixView({
                 >
                   <option value="hotel-1">Property #1: Hotel Rojana</option>
                   <option value="hotel-2">Property #2: HOTEL SERENA</option>
-                  <option value="hotel-3">Property #3: Hotel Sea Pearl</option>
+                  <option value="hotel-3">Property #3: HOTEL OCEAN BLISS</option>
                 </select>
               </div>
 

@@ -69,8 +69,8 @@ async function generateNextInvoiceNo(hotelId, hotelName = '', isNonGST = false) 
     prefix = 'HR';
   } else if (hotelId === 'hotel-2' || /serena|sagar\s*priya/i.test(hotelName || '')) {
     prefix = 'HS';
-  } else if (hotelId === 'hotel-3' || /sea\s*pearl/i.test(hotelName || '')) {
-    prefix = 'HSP2';
+  } else if (hotelId === 'hotel-3' || /ocean\s*bliss|sea\s*pearl/i.test(hotelName || '')) {
+    prefix = 'HOB';
   } else if (hotelName) {
     prefix = hotelName
       .replace(/[^a-zA-Z\s]/g, '')
@@ -85,7 +85,7 @@ async function generateNextInvoiceNo(hotelId, hotelName = '', isNonGST = false) 
 
   let maxSeq = 0;
   for (const b of allBills) {
-    if (!b.isNonGST && b.invoiceNo && (b.invoiceNo.startsWith(prefixYear) || (hotelId === 'hotel-2' && b.invoiceNo.startsWith(`HSP/${yy}/`)))) {
+    if (!b.isNonGST && b.invoiceNo && (b.invoiceNo.startsWith(prefixYear) || (hotelId === 'hotel-2' && b.invoiceNo.startsWith(`HSP/${yy}/`)) || (hotelId === 'hotel-3' && b.invoiceNo.startsWith(`HSP2/${yy}/`)))) {
       const parts = b.invoiceNo.split('/');
       if (parts.length >= 3) {
         const num = parseInt(parts[2], 10);

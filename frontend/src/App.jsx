@@ -61,6 +61,20 @@ export default function App() {
   // Modals state
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
 
+  // Sync active manager hotel profile from backend on mount so hotel updates reflect without re-login
+  useEffect(() => {
+    if (!selectedHotel?.hotelId) return;
+    fetch(`/api/hotels/${selectedHotel.hotelId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.hotel && data.hotel.hotelId && data.hotel.name) {
+          setSelectedHotel(data.hotel);
+          localStorage.setItem('hotel_manager_hotel', JSON.stringify(data.hotel));
+        }
+      })
+      .catch(() => {});
+  }, [selectedHotel?.hotelId]);
+
   // When user visits root '/', if they are on a direct link, stay or redirect cleanly
   useEffect(() => {
     const path = getNormalizedPath();

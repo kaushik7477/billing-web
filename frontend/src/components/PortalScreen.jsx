@@ -447,7 +447,7 @@ export default function PortalScreen({
                     onClick={() => fillCredentials('hotel3', 'hotel3456')}
                     className="p-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-left transition"
                   >
-                    <div className="font-bold text-indigo-300">Hotel Sea Pearl</div>
+                    <div className="font-bold text-indigo-300">HOTEL OCEAN BLISS</div>
                     <div className="text-[10px] text-slate-400 font-mono">hotel3 / hotel3456</div>
                   </button>
 

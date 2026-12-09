@@ -50,8 +50,10 @@ router.get('/:hotelId', async (req, res) => {
     if (!hotel) {
       return res.status(404).json({ success: false, message: 'Hotel not found.' });
     }
-    const publicHotel = { ...hotel };
+    const rawHotel = hotel.toObject ? hotel.toObject() : hotel;
+    const publicHotel = { ...rawHotel };
     delete publicHotel.managerPin;
+    delete publicHotel.managerPassword;
     res.json({ success: true, hotel: publicHotel });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to fetch hotel details.' });

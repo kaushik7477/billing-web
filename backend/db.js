@@ -74,10 +74,10 @@ const defaultHotels = [
   },
   {
     hotelId: 'hotel-3',
-    name: 'Hotel Sea Pearl',
-    subText: 'Managed by Tara Holidays Group',
+    name: 'HOTEL OCEAN BLISS',
+    subText: 'Managed by Maa Tara Enterprise',
     address: 'Foreshore Road, Mini Holiday Sector, Digha, W.B.',
-    phone: '9733445566',
+    phone: '9674469496',
     gstin: '19ABYFM7409E1Z0',
     managerPin: '3333',
     managerUsername: 'hotel3',
@@ -125,7 +125,7 @@ const defaultRooms = [
   { roomId: 'hotel-2-215', hotelId: 'hotel-2', roomNumber: '215', floor: 2, roomType: 'Executive Deluxe', defaultRent: 3500, status: 'available' },
   { roomId: 'hotel-2-301', hotelId: 'hotel-2', roomNumber: '301', floor: 3, roomType: 'Family Suite (4 Bed)', defaultRent: 5000, status: 'available' },
 
-  // Hotel 3: Hotel Sea Pearl
+  // Hotel 3: HOTEL OCEAN BLISS
   { roomId: 'hotel-3-101', hotelId: 'hotel-3', roomNumber: '101', floor: 1, roomType: 'Standard Non-AC', defaultRent: 1200, status: 'available' },
   { roomId: 'hotel-3-201', hotelId: 'hotel-3', roomNumber: '201', floor: 2, roomType: 'Deluxe AC Room', defaultRent: 2400, status: 'available' },
   { roomId: 'hotel-3-305', hotelId: 'hotel-3', roomNumber: '305', floor: 3, roomType: 'Deluxe AC Room', defaultRent: 2400, status: 'available' }
@@ -783,7 +783,7 @@ const db = {
     const hotelNames = {
       'hotel-1': 'Hotel Rojana',
       'hotel-2': 'HOTEL SERENA',
-      'hotel-3': 'Hotel Sea Pearl'
+      'hotel-3': 'HOTEL OCEAN BLISS'
     };
 
     allRooms.forEach(r => {

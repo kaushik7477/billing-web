@@ -538,10 +538,10 @@ export default function SuperAdminDashboard({ token, onLogout, onNavigateManager
 
             {(() => {
               const matchedHotel = hotels.find(h => h.hotelId === selectedBillForPreview.hotelId) || {
-                name: selectedBillForPreview.hotelName || (selectedBillForPreview.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'Hotel Rojana'),
-                subText: selectedBillForPreview.hotelId === 'hotel-2' ? 'Organised By - Maa Tara Enterprise' : 'Organised by Maa Tara Enterprise',
-                address: selectedBillForPreview.hotelId === 'hotel-2' ? 'Economy Hotel Sector, New Digha, Purba Medinipur, W.B.' : 'Old Digha, Purba Medinipur, W.B.',
-                phone: '9046926801',
+                name: selectedBillForPreview.hotelName || (selectedBillForPreview.hotelId === 'hotel-2' ? 'HOTEL SERENA' : selectedBillForPreview.hotelId === 'hotel-3' ? 'HOTEL OCEAN BLISS' : 'Hotel Rojana'),
+                subText: selectedBillForPreview.hotelId === 'hotel-2' ? 'Organised By - Maa Tara Enterprise' : selectedBillForPreview.hotelId === 'hotel-3' ? 'Managed by Maa Tara Enterprise' : 'Organised by Maa Tara Enterprise',
+                address: selectedBillForPreview.hotelId === 'hotel-2' ? 'Economy Hotel Sector, New Digha, Purba Medinipur, W.B.' : selectedBillForPreview.hotelId === 'hotel-3' ? 'Foreshore Road, Mini Holiday Sector, Digha, W.B.' : 'Old Digha, Purba Medinipur, W.B.',
+                phone: selectedBillForPreview.hotelId === 'hotel-3' ? '9674469496' : '9046926801',
                 gstin: '19ABYFM7409E1Z0',
                 themeColor: '#1a365d'
               };
@@ -586,7 +586,7 @@ export default function SuperAdminDashboard({ token, onLogout, onNavigateManager
                 onClick={() => {
                   const el = document.getElementById('invoice-card');
                   const safeInv = String(selectedBillForPreview.invoiceNo || 'INV').replace(/[\/\\?%*:|"<>]/g, '-');
-                  const hotelName = (selectedBillForPreview.hotelName || (selectedBillForPreview.hotelId === 'hotel-1' ? 'Hotel Rojana' : selectedBillForPreview.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'Hotel Sea Pearl')).replace(/\s+/g, '-');
+                  const hotelName = (selectedBillForPreview.hotelName || (selectedBillForPreview.hotelId === 'hotel-1' ? 'Hotel Rojana' : selectedBillForPreview.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'HOTEL OCEAN BLISS')).replace(/\s+/g, '-');
                   const filename = `${hotelName}-Invoice-${safeInv}.pdf`;
                   downloadInvoicePdf(el, filename);
                 }}
@@ -599,7 +599,7 @@ export default function SuperAdminDashboard({ token, onLogout, onNavigateManager
                 onClick={() => {
                   const el = document.getElementById('invoice-card');
                   const safeInv = String(selectedBillForPreview.invoiceNo || 'INV').replace(/[\/\\?%*:|"<>]/g, '-');
-                  const hotelName = (selectedBillForPreview.hotelName || (selectedBillForPreview.hotelId === 'hotel-1' ? 'Hotel Rojana' : selectedBillForPreview.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'Hotel Sea Pearl')).replace(/\s+/g, '-');
+                  const hotelName = (selectedBillForPreview.hotelName || (selectedBillForPreview.hotelId === 'hotel-1' ? 'Hotel Rojana' : selectedBillForPreview.hotelId === 'hotel-2' ? 'HOTEL SERENA' : 'HOTEL OCEAN BLISS')).replace(/\s+/g, '-');
                   const filename = `${hotelName}-Invoice-${safeInv}.pdf`;
                   printInvoicePdf(el, filename);
                 }}

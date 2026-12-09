@@ -51,7 +51,7 @@ router.get('/summary', verifyAdmin, async (req, res) => {
     const hotelStats = {
       'hotel-1': { count: 0, revenue: 0, name: 'Hotel Rojana' },
       'hotel-2': { count: 0, revenue: 0, name: 'HOTEL SERENA' },
-      'hotel-3': { count: 0, revenue: 0, name: 'Hotel Sea Pearl' }
+      'hotel-3': { count: 0, revenue: 0, name: 'HOTEL OCEAN BLISS' }
     };
 
     bills.forEach(b => {
