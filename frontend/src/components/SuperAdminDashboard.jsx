@@ -542,7 +542,7 @@ export default function SuperAdminDashboard({ token, onLogout, onNavigateManager
                 subText: selectedBillForPreview.hotelId === 'hotel-2' ? 'Organised By - Maa Tara Enterprise' : selectedBillForPreview.hotelId === 'hotel-3' ? 'Managed by Maa Tara Enterprise' : 'Organised by Maa Tara Enterprise',
                 address: selectedBillForPreview.hotelId === 'hotel-2' ? 'Economy Hotel Sector, New Digha, Purba Medinipur, W.B.' : selectedBillForPreview.hotelId === 'hotel-3' ? 'Foreshore Road, Mini Holiday Sector, Digha, W.B.' : 'Old Digha, Purba Medinipur, W.B.',
                 phone: selectedBillForPreview.hotelId === 'hotel-3' ? '9674469496' : '9046926801',
-                gstin: '19ABYFM7409E1Z0',
+                gstin: '19ABYFM7409E1ZO',
                 themeColor: '#1a365d'
               };
 
@@ -559,6 +559,8 @@ export default function SuperAdminDashboard({ token, onLogout, onNavigateManager
                     sgst: selectedBillForPreview.sgst,
                     totalGst: selectedBillForPreview.totalGst,
                     netTotal: selectedBillForPreview.netTotal,
+                    roundOff: selectedBillForPreview.roundOff ?? selectedBillForPreview.round_off ?? 0,
+                    payableTotal: selectedBillForPreview.payableTotal ?? selectedBillForPreview.payable_total ?? selectedBillForPreview.netTotal,
                     advancePaid: selectedBillForPreview.advancePaid,
                     balanceDue: selectedBillForPreview.balanceDue,
                     amountInWords: selectedBillForPreview.amountInWords,

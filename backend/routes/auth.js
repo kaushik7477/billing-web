@@ -68,7 +68,9 @@ router.post('/login', async (req, res) => {
             tagline: hotel.tagline,
             roomTypes: hotel.roomTypes,
             signatureImage: hotel.signatureImage,
-            managerUsername: hotel.managerUsername
+            managerUsername: hotel.managerUsername,
+            roundOffEnabled: hotel.roundOffEnabled !== false,
+            roundOffMode: hotel.roundOffMode || 'NEAREST_RUPEE'
           }
         });
       }

@@ -21,6 +21,8 @@ const HotelSchema = new mongoose.Schema({
   invoiceFormat: { type: String, default: 'standard' }, // 'standard' or 'numeric'
   customInvoiceStart: { type: Number, default: 1 }, // e.g. 1769
   nonGstStartNumber: { type: Number, default: 10001 }, // e.g. 10001
+  roundOffEnabled: { type: Boolean, default: true },
+  roundOffMode: { type: String, enum: ['NONE', 'NEAREST_RUPEE'], default: 'NEAREST_RUPEE' },
   roomTypes: [RoomTypeSchema],
   signatureImage: { type: String, default: 'manager-sign.png' },
   isActive: { type: Boolean, default: true },

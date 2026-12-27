@@ -26,7 +26,7 @@ import {
 export default function ReportsAndTax({ hotel = {}, savedBills = [], closedBills = [] }) {
   // Safe hotel fallbacks
   const hotelName = hotel?.name || 'Hotel Rojana';
-  const hotelGstin = hotel?.gstin || '19ABYFM7409E1Z0';
+  const hotelGstin = hotel?.gstin || '19ABYFM7409E1ZO';
   const hotelAddress = hotel?.address || 'New Digha, Mini Holiday Home Sector, Purba Medinipur, W.B.';
   const hotelPhone = hotel?.phone || '9046926801';
 
@@ -117,20 +117,27 @@ export default function ReportsAndTax({ hotel = {}, savedBills = [], closedBills
     return list;
   }, [gstTypeFilter, b2bBills, b2cBills, monthFilteredBills, gstSearch, b2bOverrides]);
 
-  // Aggregate GST Metrics
+  // Aggregate GST Metrics (strictly excludes round_off from taxable_amount & GST; tracks Round Off in dedicated ledger)
   const gstMetrics = useMemo(() => {
     let grossTotal = 0;
     let taxableTotal = 0;
     let cgstTotal = 0;
     let sgstTotal = 0;
     let totalGst = 0;
+    let roundOffLedgerTotal = 0;
+    let payableTotalSum = 0;
 
     monthFilteredBills.forEach(b => {
-      grossTotal += parseFloat(b.netTotal) || 0;
+      const net = parseFloat(b.net_total ?? b.netTotal) || 0;
+      const rOff = parseFloat(b.round_off ?? b.roundOff) || 0;
+      const pTotal = parseFloat(b.payable_total ?? b.payableTotal) || net;
+      grossTotal += net;
       taxableTotal += parseFloat(b.subtotal) || 0;
       cgstTotal += parseFloat(b.cgst) || 0;
       sgstTotal += parseFloat(b.sgst) || 0;
       totalGst += parseFloat(b.totalGst) || 0;
+      roundOffLedgerTotal += rOff;
+      payableTotalSum += pTotal;
     });
 
     return {
@@ -139,6 +146,8 @@ export default function ReportsAndTax({ hotel = {}, savedBills = [], closedBills
       cgstTotal,
       sgstTotal,
       totalGst,
+      roundOffLedgerTotal: Math.round(roundOffLedgerTotal * 100) / 100,
+      payableTotalSum: Math.round(payableTotalSum * 100) / 100,
       totalCount: monthFilteredBills.length,
       b2bCount: b2bBills.length,
       b2cCount: b2cBills.length
@@ -664,6 +673,30 @@ export default function ReportsAndTax({ hotel = {}, savedBills = [], closedBills
               <span className="text-[10px] text-emerald-700 font-semibold">{gstMetrics.totalCount} Invoices Filed</span>
             </div>
 
+          </div>
+
+          {/* Dedicated Round Off Ledger Account Banner (Excluded from Taxable Amount & GSTR-1) */}
+          <div className="bg-white rounded-2xl border border-slate-200 px-5 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3 no-print">
+            <div className="flex items-center gap-2.5">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                Ledger Account: Round Off
+              </span>
+              <span className="text-xs text-slate-500">
+                Posted separately from taxable value &amp; GSTR-1 output tax
+              </span>
+            </div>
+            <div className="flex items-center gap-5 font-mono text-xs">
+              <div>
+                <span className="text-slate-500 mr-1.5">Net Round Off:</span>
+                <span className="font-bold text-slate-900">
+                  {gstMetrics.roundOffLedgerTotal > 0 ? `+₹${formatINR(gstMetrics.roundOffLedgerTotal)}` : gstMetrics.roundOffLedgerTotal < 0 ? `-₹${formatINR(Math.abs(gstMetrics.roundOffLedgerTotal))}` : '₹0.00'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 mr-1.5">Payable Collected:</span>
+                <span className="font-bold text-blue-700">₹{formatINR(gstMetrics.payableTotalSum)}</span>
+              </div>
+            </div>
           </div>
 
           {/* GSTR-1 Table 7: B2C Summary Box */}

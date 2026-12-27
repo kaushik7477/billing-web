@@ -23,7 +23,9 @@ router.get('/', async (req, res) => {
       isActive: h.isActive,
       invoiceFormat: h.invoiceFormat || 'standard',
       customInvoiceStart: h.customInvoiceStart || 1,
-      nonGstStartNumber: h.nonGstStartNumber || 10001
+      nonGstStartNumber: h.nonGstStartNumber || 10001,
+      roundOffEnabled: h.roundOffEnabled !== false,
+      roundOffMode: h.roundOffMode || 'NEAREST_RUPEE'
     }));
     res.json({ success: true, hotels: publicHotels });
   } catch (err) {
@@ -133,16 +135,24 @@ router.put('/:hotelId/pin', verifyAdmin, async (req, res) => {
   }
 });
 
-// PUT /api/hotels/:hotelId/invoice-settings (Super Admin - Update Invoice Number Settings)
+// PUT /api/hotels/:hotelId/invoice-settings (Super Admin - Update Invoice Number & Round-Off Settings)
 router.put('/:hotelId/invoice-settings', verifyAdmin, async (req, res) => {
   try {
     const { hotelId } = req.params;
-    const { invoiceFormat, customInvoiceStart, nonGstStartNumber } = req.body;
+    const { invoiceFormat, customInvoiceStart, nonGstStartNumber, roundOffEnabled, roundOffMode } = req.body;
 
     const updateData = {};
     if (invoiceFormat) updateData.invoiceFormat = invoiceFormat; // 'standard' or 'numeric'
     if (customInvoiceStart !== undefined) updateData.customInvoiceStart = Math.max(1, parseInt(customInvoiceStart, 10) || 1);
     if (nonGstStartNumber !== undefined) updateData.nonGstStartNumber = Math.max(1, parseInt(nonGstStartNumber, 10) || 10001);
+    if (roundOffMode !== undefined) {
+      const validMode = roundOffMode === 'NONE' ? 'NONE' : 'NEAREST_RUPEE';
+      updateData.roundOffMode = validMode;
+      updateData.roundOffEnabled = validMode !== 'NONE' && roundOffEnabled !== false;
+    } else if (roundOffEnabled !== undefined) {
+      updateData.roundOffEnabled = Boolean(roundOffEnabled);
+      updateData.roundOffMode = updateData.roundOffEnabled ? 'NEAREST_RUPEE' : 'NONE';
+    }
 
     const updated = await db.updateHotelDetails(hotelId, updateData);
     if (!updated) {

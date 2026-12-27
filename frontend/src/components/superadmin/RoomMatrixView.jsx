@@ -29,6 +29,7 @@ export default function RoomMatrixView({
   const [invoiceFormat, setInvoiceFormat] = useState('standard'); // 'standard' or 'numeric'
   const [customInvoiceStart, setCustomInvoiceStart] = useState('1769');
   const [nonGstStartNumber, setNonGstStartNumber] = useState('10001');
+  const [roundOffMode, setRoundOffMode] = useState('NEAREST_RUPEE');
   const [isSavingInvoice, setIsSavingInvoice] = useState(false);
   const [invoiceSuccessMsg, setInvoiceSuccessMsg] = useState('');
   const [invoiceErrorMsg, setInvoiceErrorMsg] = useState('');
@@ -40,6 +41,7 @@ export default function RoomMatrixView({
     setInvoiceFormat(targetHotel?.invoiceFormat || 'standard');
     setCustomInvoiceStart(String(targetHotel?.customInvoiceStart || (targetHotel?.invoiceFormat === 'numeric' ? '1769' : '1')));
     setNonGstStartNumber(String(targetHotel?.nonGstStartNumber || '10001'));
+    setRoundOffMode(targetHotel?.roundOffEnabled === false || targetHotel?.roundOffMode === 'NONE' ? 'NONE' : 'NEAREST_RUPEE');
     setInvoiceSuccessMsg('');
     setInvoiceErrorMsg('');
     setInvoiceModalOpen(true);
@@ -60,7 +62,9 @@ export default function RoomMatrixView({
         body: JSON.stringify({
           invoiceFormat,
           customInvoiceStart: parseInt(customInvoiceStart, 10) || 1,
-          nonGstStartNumber: parseInt(nonGstStartNumber, 10) || 10001
+          nonGstStartNumber: parseInt(nonGstStartNumber, 10) || 10001,
+          roundOffEnabled: roundOffMode !== 'NONE',
+          roundOffMode
         })
       });
 
@@ -839,6 +843,38 @@ export default function RoomMatrixView({
                 <p className="text-[10px] text-slate-500 mt-1">
                   Non-GST bills have an independent sequence starting at this number (default: 10001, 10002).
                 </p>
+              </div>
+
+              {/* Nearest-Rupee Round-Off Configuration */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-2">Invoice Round-Off Mode</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRoundOffMode('NEAREST_RUPEE')}
+                    className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                      roundOffMode === 'NEAREST_RUPEE'
+                        ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/20'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-slate-900">Nearest Rupee</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">Half-up (.50+ up, .49- down)</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setRoundOffMode('NONE')}
+                    className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                      roundOffMode === 'NONE'
+                        ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/20'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-slate-900">Disabled (None)</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">Keep exact paise total</div>
+                  </button>
+                </div>
               </div>
 
               <div className="pt-2 flex gap-3">

@@ -1,5 +1,6 @@
 import React from 'react';
-import { formatINR } from '../utils/numberToWords';
+import { formatINR, numberToWordsINR } from '../utils/numberToWords';
+import { formatSignedRoundOff } from '../utils/roundOff';
 import { maskIdNumber } from '../utils/idMasking';
 
 export default function InvoicePreview({ hotel, billData, calculations, billSettings = {} }) {
@@ -19,7 +20,7 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
   const {
     invoiceNo = 'HR/26/00001',
     billDate = '10-Nov-2026',
-    customerName = 'Rahul Banerjee',
+    customerName = '',
     countryCode = '+91',
     customerPhone = '9830124567',
     idType = 'Aadhaar Card',
@@ -46,11 +47,24 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
     sgst = 55,
     totalGst = 110,
     netTotal = 2310,
+    roundOff: _calcRoundOff,
+    round_off: _calcRoundOffSnake,
+    payableTotal: _calcPayableTotal,
+    payable_total: _calcPayableTotalSnake,
     advancePaid = 0,
-    balanceDue = 2310,
-    amountInWords = 'Two Thousand Three Hundred Ten Rupees Only',
+    balanceDue: _calcBalanceDue,
+    amountInWords: _calcAmountInWords,
     roomsList = []
   } = calculations || {};
+
+  const roundOff = _calcRoundOff ?? _calcRoundOffSnake ?? billData.roundOff ?? billData.round_off ?? 0;
+  const payableTotal = _calcPayableTotal ?? _calcPayableTotalSnake ?? billData.payableTotal ?? billData.payable_total ?? netTotal;
+  const roundOffSetting = billSettings.roundOffEnabled !== undefined
+    ? Boolean(billSettings.roundOffEnabled)
+    : (hotel?.roundOffEnabled !== false && hotel?.roundOffMode !== 'NONE');
+  const isRoundOffActive = roundOffSetting || Number(roundOff) !== 0;
+  const balanceDue = _calcBalanceDue !== undefined ? _calcBalanceDue : Math.round((payableTotal - advancePaid) * 100) / 100;
+  const amountInWords = _calcAmountInWords || numberToWordsINR(payableTotal);
 
   // Format date for receipt (e.g., "14-Nov-2026") - Only print date, no time per requirement
   const formatReceiptDate = (dtStr) => {
@@ -144,7 +158,7 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
           <div className="p-2.5 space-y-1.5 bg-white">
             <div className="flex">
               <span className="w-32 font-bold text-slate-700">Guest Name:</span>
-              <span className="font-bold text-brand-900 uppercase">{customerName || 'Rahul Banerjee'}</span>
+              <span className="font-bold text-brand-900 uppercase">{customerName || ''}</span>
             </div>
             <div className="flex">
               <span className="w-32 font-medium text-slate-600">Phone / WhatsApp:</span>
@@ -163,10 +177,6 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
                   </>
                 ) : ''}
               </span>
-            </div>
-            <div className="flex">
-              <span className="w-32 font-medium text-slate-600">No. of Persons:</span>
-              <span className="font-semibold text-slate-800">{numPersons} Person{numPersons > 1 ? 's' : ''}</span>
             </div>
           </div>
 
@@ -326,6 +336,18 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
                 - {formatINR(advancePaid)}
               </td>
             </tr>
+
+            {/* Dedicated Round Off Row right above final payable total */}
+            {isRoundOffActive && (
+              <tr className="bg-slate-50/80 text-slate-700 border-t border-slate-200">
+                <td colSpan={4} className="py-1 px-3 text-right font-medium text-[11px]">
+                  Round Off:
+                </td>
+                <td className="py-1 px-3 text-right font-mono font-semibold text-[11px]">
+                  {formatSignedRoundOff(roundOff)}
+                </td>
+              </tr>
+            )}
 
             {/* FINAL TOTAL RECEIPT / BALANCE PAYABLE HIGHLIGHTED ROW */}
             <tr className="bg-brand-800 text-white font-extrabold text-sm border-t-2 border-brand-800 print-exact">

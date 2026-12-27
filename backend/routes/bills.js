@@ -3,6 +3,18 @@ const router = express.Router();
 const { db } = require('../db');
 const { verifyToken } = require('../middleware/auth');
 const { broadcastChange } = require('../events');
+const { calculateRoundOff } = require('../utils/roundOff');
+
+async function applyHotelRoundOff(hotelId, netTotal, overrideEnabled) {
+  const hotel = await db.getHotelById(hotelId);
+  const enabled = overrideEnabled !== undefined
+    ? Boolean(overrideEnabled)
+    : (hotel?.roundOffEnabled !== false && hotel?.roundOffMode !== 'NONE');
+  return calculateRoundOff(netTotal, {
+    enabled,
+    mode: enabled ? 'NEAREST_RUPEE' : 'NONE'
+  });
+}
 
 // Helper to generate unique sequential invoice number
 // Supports:
@@ -124,6 +136,16 @@ router.get('/next-invoice-no', async (req, res) => {
   }
 });
 
+// Per-hotel async lock to serialize bill creation and guarantee zero skipped or duplicate serials
+const hotelCreationLocks = new Map();
+function withHotelLock(hotelId, task) {
+  const key = String(hotelId || 'default');
+  const prev = hotelCreationLocks.get(key) || Promise.resolve();
+  const next = prev.then(task, task);
+  hotelCreationLocks.set(key, next.catch(() => {}));
+  return next;
+}
+
 // POST /api/bills (Create new bill)
 router.post('/', async (req, res) => {
   try {
@@ -135,26 +157,40 @@ router.post('/', async (req, res) => {
 
     const isNonGST = Boolean(billData.isNonGST);
 
-    // Auto generate sequential invoice serial if not provided or legacy format
-    if (!billData.invoiceNo || billData.invoiceNo.includes('-2026-')) {
+    const savedBill = await withHotelLock(billData.hotelId, async () => {
+      // Always assign the exact next sequential invoice number (maxSeq + 1) so numbers never skip or collide
       const { nextInvoiceNo } = await generateNextInvoiceNo(billData.hotelId, billData.hotelName, isNonGST);
       billData.invoiceNo = nextInvoiceNo;
-    } else {
-      // Check if invoiceNo already exists for another bill to guarantee uniqueness
-      const existing = await db.getBills({ hotelId: billData.hotelId });
-      const dup = existing.find(b => b.invoiceNo === billData.invoiceNo && (b._id || b.id) !== (billData._id || billData.id));
-      if (dup) {
-        const { nextInvoiceNo } = await generateNextInvoiceNo(billData.hotelId, billData.hotelName, isNonGST);
-        billData.invoiceNo = nextInvoiceNo;
+      if (isNonGST) {
+        billData.nonGstInvoiceNo = nextInvoiceNo;
+        if (!billData.gstInvoiceNo || String(billData.gstInvoiceNo).includes('-2026-')) {
+          billData.gstInvoiceNo = '';
+        }
+      } else {
+        billData.gstInvoiceNo = nextInvoiceNo;
       }
-    }
 
-    // Calculate status
-    const balance = parseFloat(billData.balanceDue) || 0;
-    billData.paymentStatus = balance <= 0 ? 'PAID' : 'DUE';
-    billData.billStatus = billData.billStatus || 'SAVED';
+      // Calculate round-off & payable total from netTotal (without altering taxable subtotal or GST)
+      const net = Math.round((parseFloat(billData.netTotal) || 0) * 100) / 100;
+      const gstTotal = Math.round((parseFloat(billData.totalGst) || 0) * 100) / 100;
+      const { net_total, round_off, payable_total } = await applyHotelRoundOff(billData.hotelId, net, billData.roundOffEnabled);
+      billData.gst_total = gstTotal;
+      billData.netTotal = net_total;
+      billData.net_total = net_total;
+      billData.roundOff = round_off;
+      billData.round_off = round_off;
+      billData.payableTotal = payable_total;
+      billData.payable_total = payable_total;
+      billData.roundOffLedgerAccount = 'Round Off';
 
-    const savedBill = await db.createBill(billData);
+      const adv = Math.round((parseFloat(billData.advancePaid) || 0) * 100) / 100;
+      const balance = Math.round((payable_total - adv) * 100) / 100;
+      billData.balanceDue = balance;
+      billData.paymentStatus = balance <= 0 ? 'PAID' : 'DUE';
+      billData.billStatus = billData.billStatus || 'SAVED';
+
+      return await db.createBill(billData);
+    });
 
     // Automatically mark the room as occupied by this guest
     if (billData.roomNumber && billData.hotelId) {
@@ -267,10 +303,23 @@ router.put('/:id', async (req, res) => {
       }
     }
 
-    const balance = parseFloat(updateData.balanceDue) || 0;
-    if (updateData.balanceDue !== undefined) {
-      updateData.paymentStatus = balance <= 0 ? 'PAID' : 'DUE';
-    }
+    // Always sync round_off, payable_total, and net_total cleanly
+    const effectiveNet = Math.round((parseFloat(updateData.netTotal !== undefined ? updateData.netTotal : existing.netTotal) || 0) * 100) / 100;
+    const effectiveGst = Math.round((parseFloat(updateData.totalGst !== undefined ? updateData.totalGst : existing.totalGst) || 0) * 100) / 100;
+    const { net_total, round_off, payable_total } = await applyHotelRoundOff(existing.hotelId, effectiveNet, updateData.roundOffEnabled);
+    updateData.gst_total = effectiveGst;
+    updateData.netTotal = net_total;
+    updateData.net_total = net_total;
+    updateData.roundOff = round_off;
+    updateData.round_off = round_off;
+    updateData.payableTotal = payable_total;
+    updateData.payable_total = payable_total;
+    updateData.roundOffLedgerAccount = 'Round Off';
+
+    const effectiveAdvance = Math.round((parseFloat(updateData.advancePaid !== undefined ? updateData.advancePaid : existing.advancePaid) || 0) * 100) / 100;
+    const balance = Math.round((payable_total - effectiveAdvance) * 100) / 100;
+    updateData.balanceDue = balance;
+    updateData.paymentStatus = balance <= 0 ? 'PAID' : 'DUE';
 
     const updated = await db.updateBill(req.params.id, updateData);
     if (!updated) {
@@ -373,6 +422,16 @@ router.post('/:id/checkout', async (req, res) => {
     if (req.body.amountInWords) {
       additionalUpdates.amountInWords = req.body.amountInWords;
     }
+
+    const { net_total, round_off, payable_total } = await applyHotelRoundOff(bill.hotelId, additionalUpdates.netTotal, req.body?.roundOffEnabled);
+    additionalUpdates.gst_total = additionalUpdates.totalGst;
+    additionalUpdates.netTotal = net_total;
+    additionalUpdates.net_total = net_total;
+    additionalUpdates.roundOff = round_off;
+    additionalUpdates.round_off = round_off;
+    additionalUpdates.payableTotal = payable_total;
+    additionalUpdates.payable_total = payable_total;
+    additionalUpdates.roundOffLedgerAccount = 'Round Off';
 
     const closed = await db.checkoutBill(req.params.id, additionalUpdates);
     if (!closed) {

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import InvoicePreview from './InvoicePreview';
 import RoomSelectorModal from './RoomSelectorModal';
 import { numberToWordsINR, formatINR } from '../utils/numberToWords';
+import { calculateRoundOff } from '../utils/roundOff';
 import { downloadInvoicePdf, printInvoicePdf } from '../utils/pdfExport';
 import {
   Building2, Printer, Download, Share2, Save, History,
@@ -29,7 +30,7 @@ export default function BillingEngine({
   const formattedBillDate = `${String(now.getDate()).padStart(2, '0')}-${months[now.getMonth()]}-${now.getFullYear()}`;
 
   const yy = String(now.getFullYear()).slice(-2);
-  const initialPrefix = hotel?.hotelId === 'hotel-1' ? 'HR' : hotel?.hotelId === 'hotel-2' ? 'HS' : 'HSP2';
+  const initialPrefix = hotel?.hotelId === 'hotel-1' ? 'HR' : hotel?.hotelId === 'hotel-2' ? 'HS' : 'HOB';
   const defaultInitialInvoiceNo = `${initialPrefix}/${yy}/00001`;
 
   // Form State
@@ -41,6 +42,9 @@ export default function BillingEngine({
       }
       if (!b.checkOutDate && b.checkOutDateTime) {
         b.checkOutDate = b.checkOutDateTime.slice(0, 10);
+      }
+      if (b.isGstInclusive === undefined) {
+        b.isGstInclusive = !(b._id || b.id);
       }
       return b;
     }
@@ -62,6 +66,7 @@ export default function BillingEngine({
       checkOutDateTime: `${tomorrowStr}T11:00`,
       numDays: 1,
       roomRentPerDay: hotel.roomTypes?.[0]?.defaultRent || 1500,
+      isGstInclusive: true,
       extraCharges: 0,
       advancePaid: 0,
       paymentMode: 'Cash',
@@ -76,11 +81,13 @@ export default function BillingEngine({
   // Bill Settings (controls invoice display options)
   // Per requirement: Saved bills ALWAYS open in GST layout with Meta Data OFF.
   // Manager must explicitly toggle Meta Data ON and enter PIN to switch back to simplified layout.
+  const defaultRoundOffEnabled = hotel?.roundOffEnabled !== false && hotel?.roundOffMode !== 'NONE';
   const [billSettings, setBillSettings] = useState(() => ({
     showManagerSign: true,
     showGST: true,
     showTerms: true,
     showRemarks: true,
+    roundOffEnabled: defaultRoundOffEnabled,
     isNonGST: false,
   }));
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -199,12 +206,22 @@ export default function BillingEngine({
         b.checkOutDate = b.checkOutDateTime.slice(0, 10);
       }
 
-      // Preserve both sequences if existing
-      const wasNonGst = Boolean(b.isNonGST);
-      const isCurrentNumNonGst = /^\d+$/.test(String(b.invoiceNo).trim()) && parseInt(b.invoiceNo, 10) >= 10000;
+      // Preserve both sequences if existing (ignore empty or legacy random -2026- placeholders on unsaved bills)
+      const isSavedRecord = Boolean(b._id || b.id);
+      if (b.isGstInclusive === undefined) {
+        b.isGstInclusive = !isSavedRecord;
+      }
+      const isLegacyRandom = !isSavedRecord && String(b.invoiceNo || '').includes('-2026-');
+      const rawInv = isLegacyRandom ? '' : String(b.invoiceNo || '');
+      if (isLegacyRandom) {
+        b.invoiceNo = '';
+      }
 
-      const nonGstNo = b.nonGstInvoiceNo || (wasNonGst || isCurrentNumNonGst ? b.invoiceNo : '');
-      const gstNo = b.gstInvoiceNo || (!wasNonGst && !isCurrentNumNonGst ? b.invoiceNo : '');
+      const wasNonGst = Boolean(b.isNonGST);
+      const isCurrentNumNonGst = /^\d+$/.test(rawInv.trim()) && parseInt(rawInv, 10) >= 10000;
+
+      const nonGstNo = b.nonGstInvoiceNo || (wasNonGst || isCurrentNumNonGst ? rawInv : '');
+      const gstNo = b.gstInvoiceNo || (!wasNonGst && !isCurrentNumNonGst ? rawInv : '');
 
       b.nonGstInvoiceNo = nonGstNo;
       b.gstInvoiceNo = gstNo;
@@ -216,7 +233,12 @@ export default function BillingEngine({
       }
 
       setBillData(b);
-      setBillSettings(s => ({ ...s, isNonGST: false, showGST: true }));
+      setBillSettings(s => ({
+        ...s,
+        isNonGST: false,
+        showGST: true,
+        roundOffEnabled: b.roundOffEnabled !== undefined ? Boolean(b.roundOffEnabled) : defaultRoundOffEnabled
+      }));
 
       // If no GST number was ever allocated for this bill yet, fetch one from server
       if (!gstNo && hotel?.hotelId) {
@@ -396,30 +418,43 @@ export default function BillingEngine({
         rentPerDay: Math.max(0, parseFloat(billData.roomRentPerDay) || 0) 
       }];
 
-  const itemizedRooms = activeRoomsList.map(r => ({
-    roomNumber: r.roomNumber,
-    roomType: r.roomType,
-    rentPerDay: parseFloat(r.rentPerDay) || 0,
-    days,
-    total: (parseFloat(r.rentPerDay) || 0) * days
-  }));
-
-  const baseAccommodation = itemizedRooms.reduce((sum, r) => sum + r.total, 0);
-  const totalDailyRent = itemizedRooms.reduce((sum, r) => sum + r.rentPerDay, 0);
-  const subtotal = baseAccommodation + extra;
-
   // When Non-GST mode is active, zero out all GST
   const isNonGST = billSettings.isNonGST;
+  const isGstInclusive = Boolean(billData.isGstInclusive) && !isNonGST;
+
+  const itemizedRooms = activeRoomsList.map(r => {
+    const rawRent = parseFloat(r.rentPerDay) || 0;
+    const effectiveRent = isGstInclusive
+      ? Math.round((rawRent / 1.05) * 100) / 100
+      : rawRent;
+    return {
+      roomNumber: r.roomNumber,
+      roomType: r.roomType,
+      rentPerDay: effectiveRent,
+      days,
+      total: Math.round((effectiveRent * days) * 100) / 100
+    };
+  });
+
+  const baseAccommodation = Math.round(itemizedRooms.reduce((sum, r) => sum + r.total, 0) * 100) / 100;
+  const rawTotalDailyRent = activeRoomsList.reduce((sum, r) => sum + (parseFloat(r.rentPerDay) || 0), 0);
+  const totalDailyRent = itemizedRooms.reduce((sum, r) => sum + r.rentPerDay, 0);
+  const subtotal = Math.round((baseAccommodation + extra) * 100) / 100;
+
   const cgst = isNonGST ? 0 : Math.round((subtotal * 0.025) * 100) / 100;
   const sgst = isNonGST ? 0 : Math.round((subtotal * 0.025) * 100) / 100;
   const totalGst = isNonGST ? 0 : Math.round((cgst + sgst) * 100) / 100;
 
   const netTotal = Math.round((subtotal + totalGst) * 100) / 100;
-  const balanceDue = Math.round((netTotal - advance) * 100) / 100;
-  const amountInWords = numberToWordsINR(balanceDue > 0 ? balanceDue : netTotal);
+  const { round_off: roundOff, payable_total: payableTotal } = calculateRoundOff(netTotal, {
+    enabled: billSettings.roundOffEnabled,
+    mode: billSettings.roundOffEnabled ? 'NEAREST_RUPEE' : 'NONE'
+  });
+  const balanceDue = Math.round((payableTotal - advance) * 100) / 100;
+  const amountInWords = numberToWordsINR(payableTotal);
 
   const calculations = {
-    roomRentPerDay: totalDailyRent,
+    roomRentPerDay: rawTotalDailyRent,
     roomsList: itemizedRooms,
     baseAccommodation,
     extraCharges: extra,
@@ -427,7 +462,13 @@ export default function BillingEngine({
     cgst,
     sgst,
     totalGst,
+    gst_total: totalGst,
     netTotal,
+    net_total: netTotal,
+    roundOff,
+    round_off: roundOff,
+    payableTotal,
+    payable_total: payableTotal,
     advancePaid: advance,
     balanceDue,
     amountInWords
@@ -435,6 +476,7 @@ export default function BillingEngine({
 
   // Save / Update Bill to Backend MongoDB
   const handleSaveBill = async () => {
+    if (isSaving) return;
     if (!billData.customerName) {
       alert('Please enter guest name.');
       return;
@@ -471,6 +513,7 @@ export default function BillingEngine({
         paymentStatus: balanceDue <= 0 ? 'PAID' : 'DUE',
         billStatus: billData.billStatus || 'SAVED',
         isNonGST: isTargetNonGST,
+        roundOffEnabled: Boolean(billSettings.roundOffEnabled),
         invoiceNo: currentInvoiceNo,
         gstInvoiceNo: gstNo,
         nonGstInvoiceNo: nonGstNo
@@ -528,6 +571,7 @@ export default function BillingEngine({
         },
         body: JSON.stringify({
           isNonGST: isTargetNonGST,
+          roundOffEnabled: Boolean(billSettings.roundOffEnabled),
           invoiceNo: billData.invoiceNo,
           gstInvoiceNo: billData.gstInvoiceNo,
           nonGstInvoiceNo: billData.nonGstInvoiceNo,
@@ -622,6 +666,7 @@ export default function BillingEngine({
         checkOutDateTime: `${tomorrowStr}T11:00`,
         numDays: 1,
         roomRentPerDay: hotel.roomTypes?.[0]?.defaultRent || 1500,
+        isGstInclusive: true,
         extraCharges: 0,
         advancePaid: 0,
         paymentMode: 'Cash',
@@ -902,6 +947,29 @@ export default function BillingEngine({
                         >
                           <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${
                             billSettings.showRemarks ? 'left-5' : 'left-0.5'
+                          }`} />
+                        </div>
+                      </label>
+
+                      {/* Toggle: Round Off */}
+                      <label className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 cursor-pointer group transition">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-lg bg-indigo-100 flex items-center justify-center">
+                            <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-semibold text-slate-800">Round Off</div>
+                            <div className="text-[10px] text-slate-500">Nearest-rupee payable total</div>
+                          </div>
+                        </div>
+                        <div
+                          onClick={() => setBillSettings(s => ({ ...s, roundOffEnabled: !s.roundOffEnabled }))}
+                          className={`relative w-10 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${
+                            billSettings.roundOffEnabled ? 'bg-indigo-500' : 'bg-slate-300'
+                          }`}
+                        >
+                          <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${
+                            billSettings.roundOffEnabled ? 'left-5' : 'left-0.5'
                           }`} />
                         </div>
                       </label>
@@ -1228,44 +1296,6 @@ export default function BillingEngine({
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Number of Persons</label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={billData.numPersons ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setBillData(prev => ({ ...prev, numPersons: val === '' ? '' : Math.max(1, parseInt(val) || 1) }));
-                      }}
-                      onBlur={() => {
-                        if (!billData.numPersons || parseInt(billData.numPersons) < 1) {
-                          setBillData(prev => ({ ...prev, numPersons: 1 }));
-                        }
-                      }}
-                      onWheel={(e) => e.target.blur()}
-                      className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="text-xs font-semibold text-slate-700">Duration (Days)</label>
-                      <span className="text-[10px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-mono font-bold">
-                        🔒 Auto Calculated
-                      </span>
-                    </div>
-                    <input
-                      type="number"
-                      readOnly
-                      tabIndex={-1}
-                      value={billData.numDays}
-                      className="w-full px-3 py-2 text-xs bg-slate-100 border border-slate-300 rounded-lg font-bold text-slate-700 cursor-not-allowed select-none"
-                    />
-                  </div>
-                </div>
-
                 {/* Pure Date Pickers (Check-in Date & Check-out Date - strictly validated) */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -1317,8 +1347,23 @@ export default function BillingEngine({
                 {billData.selectedRooms && billData.selectedRooms.length > 1 ? (
                   <div className="space-y-2.5 p-3 bg-blue-50/60 rounded-xl border border-blue-200">
                     <div className="flex items-center justify-between text-xs font-bold text-blue-950 pb-1 border-b border-blue-200">
-                      <span>Itemized Room Rents ({billData.selectedRooms.length} Rooms):</span>
-                      <span className="text-emerald-700 font-extrabold">Combined: ₹{formatINR(totalDailyRent)}/day</span>
+                      <div className="flex items-center gap-2">
+                        <div
+                          onClick={() => setBillData(prev => ({ ...prev, isGstInclusive: !prev.isGstInclusive }))}
+                          className={`relative w-10 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${
+                            billData.isGstInclusive ? 'bg-emerald-500' : 'bg-slate-300'
+                          }`}
+                          title="Toggle Including GST on Room Rent"
+                        >
+                          <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${
+                            billData.isGstInclusive ? 'left-5' : 'left-0.5'
+                          }`} />
+                        </div>
+                        <span>Incl. GST</span>
+                      </div>
+                      <span className="text-emerald-700 font-extrabold">
+                        Combined: ₹{formatINR(rawTotalDailyRent)}/day {isGstInclusive ? '(Incl. GST)' : ''}
+                      </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
                       {billData.selectedRooms.map((rm) => (
@@ -1344,14 +1389,42 @@ export default function BillingEngine({
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Room Rent Per Day (₹) {billData.roomNumber ? `(Room ${billData.roomNumber})` : ''}
                     </label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={billData.roomRentPerDay ?? ''}
-                      onChange={(e) => handleSingleRoomRateChange(e.target.value)}
-                      onWheel={(e) => e.target.blur()}
-                      className="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg"
-                    />
+                    <div className="flex items-center gap-2.5">
+                      <label
+                        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border cursor-pointer select-none transition flex-shrink-0 ${
+                          billData.isGstInclusive
+                            ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                            : 'bg-slate-50 border-slate-300 text-slate-600'
+                        }`}
+                        title="When ON, Room Rent includes 5% GST (back-calculated into base + CGST + SGST)"
+                      >
+                        <div
+                          onClick={() => setBillData(prev => ({ ...prev, isGstInclusive: !prev.isGstInclusive }))}
+                          className={`relative w-10 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${
+                            billData.isGstInclusive ? 'bg-emerald-500' : 'bg-slate-300'
+                          }`}
+                        >
+                          <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${
+                            billData.isGstInclusive ? 'left-5' : 'left-0.5'
+                          }`} />
+                        </div>
+                        <div className="leading-tight">
+                          <div className="text-[10px] font-bold uppercase tracking-wide">Incl. GST</div>
+                          <div className="text-[9px] font-semibold opacity-80">
+                            {billData.isGstInclusive ? 'ON (With GST)' : 'OFF (+ GST)'}
+                          </div>
+                        </div>
+                      </label>
+
+                      <input
+                        type="number"
+                        min={0}
+                        value={billData.roomRentPerDay ?? ''}
+                        onChange={(e) => handleSingleRoomRateChange(e.target.value)}
+                        onWheel={(e) => e.target.blur()}
+                        className="flex-1 w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg"
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -1404,7 +1477,7 @@ export default function BillingEngine({
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-xs font-semibold text-slate-700">Invoice Number (Sequential)</label>
+                      <label className="text-xs font-semibold text-slate-700">Invoice Number</label>
                       <span className="text-[10px] text-slate-500 font-mono font-semibold">🔒 Locked</span>
                     </div>
                     <input

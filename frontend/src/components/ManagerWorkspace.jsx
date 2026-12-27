@@ -330,9 +330,9 @@ export default function ManagerWorkspace({ hotel, token, onLogout, onNavigateAdm
     // 2. Remove from upcoming reservations view by updating state
     setAdvanceBookings(prev => prev.map(b => b.bookingId === booking.bookingId ? { ...b, status: 'CHECKED_IN' } : b));
 
-    // 3. Set editing bill with all particulars for immediate check-in
+    // 3. Set editing bill with all particulars for immediate check-in (serial number fetched by BillingEngine)
     setEditingBill({
-      invoiceNo: `${hotel.hotelId === 'hotel-1' ? 'HR' : hotel.hotelId === 'hotel-2' ? 'HSP' : 'HSP2'}-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      invoiceNo: '',
       billDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
       customerName: booking.customerName,
       countryCode: booking.countryCode || '+91',
@@ -1623,7 +1623,7 @@ export default function ManagerWorkspace({ hotel, token, onLogout, onNavigateAdm
                                 <button
                                   onClick={() => {
                                     setEditingBill({
-                                      invoiceNo: `${hotel.hotelId === 'hotel-1' ? 'HR' : hotel.hotelId === 'hotel-2' ? 'HSP' : 'HSP2'}-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+                                      invoiceNo: '',
                                       billDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
                                       customerName: '',
                                       customerPhone: '',
@@ -1715,7 +1715,7 @@ export default function ManagerWorkspace({ hotel, token, onLogout, onNavigateAdm
                                   onClick={() => {
                                     if (window.confirm(`Force assign Room ${room.roomNumber} early (Housekeeping has ${room.maintenanceRemainingMins || 30} mins remaining)?`)) {
                                       setEditingBill({
-                                        invoiceNo: `${hotel.hotelId === 'hotel-1' ? 'HR' : hotel.hotelId === 'hotel-2' ? 'HSP' : 'HSP2'}-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+                                        invoiceNo: '',
                                         billDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
                                         customerName: '',
                                         customerPhone: '',
@@ -2630,6 +2630,8 @@ export default function ManagerWorkspace({ hotel, token, onLogout, onNavigateAdm
                 sgst: selectedClosedBillForView.sgst || 0,
                 totalGst: selectedClosedBillForView.totalGst || 0,
                 netTotal: selectedClosedBillForView.netTotal || 0,
+                roundOff: selectedClosedBillForView.roundOff ?? selectedClosedBillForView.round_off ?? 0,
+                payableTotal: selectedClosedBillForView.payableTotal ?? selectedClosedBillForView.payable_total ?? selectedClosedBillForView.netTotal ?? 0,
                 advancePaid: selectedClosedBillForView.advancePaid || 0,
                 balanceDue: 0,
                 amountInWords: selectedClosedBillForView.amountInWords || ''
