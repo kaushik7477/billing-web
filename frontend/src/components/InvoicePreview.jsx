@@ -25,6 +25,9 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
     customerPhone = '9830124567',
     idType = 'Aadhaar Card',
     idNumber = '',
+    showCustomerGst = false,
+    customerGstin = '',
+    companyName = '',
     roomType = 'Deluxe Room',
     roomNumber = '302',
     numPersons = 2,
@@ -178,6 +181,25 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
                 ) : ''}
               </span>
             </div>
+            {!isNonGST && showCustomerGst && (customerGstin?.trim() || companyName?.trim()) && (
+              <div className="pt-1 mt-1 border-t border-dashed border-slate-200 space-y-1">
+                <div className="text-[10.5px] font-bold text-brand-900 uppercase tracking-wide">
+                  GST Detail's
+                </div>
+                {companyName?.trim() && (
+                  <div className="flex">
+                    <span className="w-32 font-medium text-slate-600">Company Name:</span>
+                    <span className="font-semibold text-slate-900">{companyName.trim()}</span>
+                  </div>
+                )}
+                {customerGstin?.trim() && (
+                  <div className="flex">
+                    <span className="w-32 font-medium text-slate-600">GST Number:</span>
+                    <span className="font-mono font-semibold text-slate-900">{customerGstin.trim().toUpperCase()}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right Side: Room & Stay Info */}
@@ -415,6 +437,7 @@ export default function InvoicePreview({ hotel, billData, calculations, billSett
               />
             )}
           </div>
+
           <div className="border-t border-slate-700 pt-1 font-bold text-brand-900 uppercase tracking-wider text-[11px]">
             Manager
           </div>

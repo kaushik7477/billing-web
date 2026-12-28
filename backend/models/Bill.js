@@ -14,6 +14,9 @@ const BillSchema = new mongoose.Schema({
   customerPhone: { type: String, required: true },
   idType: { type: String, default: 'Aadhaar Card' },
   idNumber: { type: String, default: '' },
+  showCustomerGst: { type: Boolean, default: false },
+  customerGstin: { type: String, default: '' },
+  companyName: { type: String, default: '' },
   
   // Stay Details
   roomType: { type: String, required: true },

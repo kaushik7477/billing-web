@@ -56,6 +56,9 @@ export default function BillingEngine({
       customerPhone: '',
       idType: 'Aadhaar Card',
       idNumber: '',
+      showCustomerGst: false,
+      customerGstin: '',
+      companyName: '',
       roomType: hotel.roomTypes?.[0]?.name || 'Standard Room',
       roomNumber: '',
       selectedRooms: [],
@@ -656,6 +659,9 @@ export default function BillingEngine({
         customerPhone: '',
         idType: 'Aadhaar Card',
         idNumber: '',
+        showCustomerGst: false,
+        customerGstin: '',
+        companyName: '',
         roomType: hotel.roomTypes?.[0]?.name || 'Standard Room',
         roomNumber: '',
         selectedRooms: [],
@@ -1134,10 +1140,38 @@ export default function BillingEngine({
 
             {/* Card 1: Guest Particulars */}
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2 pb-3 border-b border-slate-100 mb-3">
-                <User className="w-4 h-4 text-brand-500" />
-                <span>Guest Particulars</span>
-              </h2>
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 mb-3">
+                <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <User className="w-4 h-4 text-brand-500" />
+                  <span>Guest Particulars</span>
+                </h2>
+
+                <div
+                  onClick={() => setBillData(prev => ({ ...prev, showCustomerGst: !prev.showCustomerGst }))}
+                  className={`flex items-center gap-2 px-2.5 py-1 rounded-lg border cursor-pointer select-none transition flex-shrink-0 ${
+                    billData.showCustomerGst
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                      : 'bg-slate-50 border-slate-300 text-slate-600'
+                  }`}
+                  title="Toggle Guest GST Details (GST Number & Company Name)"
+                >
+                  <div
+                    className={`relative w-10 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${
+                      billData.showCustomerGst ? 'bg-emerald-500' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${
+                      billData.showCustomerGst ? 'left-5' : 'left-0.5'
+                    }`} />
+                  </div>
+                  <div className="leading-tight">
+                    <div className="text-[10px] font-bold uppercase tracking-wide">GST Details</div>
+                    <div className="text-[9px] font-semibold opacity-80">
+                      {billData.showCustomerGst ? 'ON' : 'OFF'}
+                    </div>
+                  </div>
+                </div>
+              </div>
 
               <div className="space-y-3">
                 <div>
@@ -1234,6 +1268,36 @@ export default function BillingEngine({
                     </div>
                   </div>
                 </div>
+
+                {billData.showCustomerGst && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-dashed border-slate-200">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Guest GST Number</label>
+                      <input
+                        type="text"
+                        maxLength={15}
+                        placeholder="e.g. 19ABCDE1234F1Z5"
+                        value={billData.customerGstin || ''}
+                        onChange={(e) => {
+                          const sanitized = e.target.value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 15).toUpperCase();
+                          setBillData(prev => ({ ...prev, customerGstin: sanitized }));
+                        }}
+                        className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg font-mono uppercase focus:ring-2 focus:ring-brand-500 focus:bg-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Company Name</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. ABC Enterprises Pvt. Ltd."
+                        value={billData.companyName || ''}
+                        onChange={(e) => setBillData(prev => ({ ...prev, companyName: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
