@@ -92,15 +92,21 @@ async function generateNextInvoiceNo(hotelId, hotelName = '', isNonGST = false) 
       .toUpperCase() || 'HB';
   }
 
-  const yy = String(new Date().getFullYear()).slice(-2); // "26"
+  const yy = String(new Date().getFullYear()).slice(-2); // e.g. "27"
   const prefixYear = `${prefix}/${yy}/`;
+
+  // Continue sequence across years (e.g. HOB/26/00043 -> HOB/27/00044)
+  const validPrefixes = [prefix];
+  if (hotelId === 'hotel-2') validPrefixes.push('HSP');
+  if (hotelId === 'hotel-3') validPrefixes.push('HSP2');
+  const seqRegex = new RegExp(`^(${validPrefixes.join('|')})/\\d{2}/(\\d+)$`);
 
   let maxSeq = 0;
   for (const b of allBills) {
-    if (!b.isNonGST && b.invoiceNo && (b.invoiceNo.startsWith(prefixYear) || (hotelId === 'hotel-2' && b.invoiceNo.startsWith(`HSP/${yy}/`)) || (hotelId === 'hotel-3' && b.invoiceNo.startsWith(`HSP2/${yy}/`)))) {
-      const parts = b.invoiceNo.split('/');
-      if (parts.length >= 3) {
-        const num = parseInt(parts[2], 10);
+    if (!b.isNonGST && b.invoiceNo) {
+      const match = String(b.invoiceNo).trim().match(seqRegex);
+      if (match) {
+        const num = parseInt(match[2], 10);
         if (!isNaN(num) && num > maxSeq) {
           maxSeq = num;
         }

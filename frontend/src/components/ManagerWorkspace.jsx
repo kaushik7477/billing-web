@@ -632,7 +632,7 @@ export default function ManagerWorkspace({ hotel, token, onLogout, onNavigateAdm
       {/* ========================================================= */}
       {/* 1. TOP HEADER: Property Logo, Title, Clock, Help, Logout  */}
       {/* ========================================================= */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
+      <header className="bg-white border-b border-slate-200 shadow-sm no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
 
           {/* Left: Active Hotel Title & Badge */}
@@ -721,7 +721,7 @@ export default function ManagerWorkspace({ hotel, token, onLogout, onNavigateAdm
       {/* 2. UNDER HEADER: Dedicated Navigation Bar for Features     */}
       {/* (Create Bill, Room Status, Advance Booking, Rooms Issue...)*/}
       {/* ========================================================= */}
-      <div className="bg-white border-b border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sticky top-[61px] z-30 no-print">
+      <div className="bg-white border-b border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sticky top-0 z-40 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex items-center gap-2 overflow-x-auto py-2.5 scrollbar-none">
 
@@ -845,6 +845,44 @@ export default function ManagerWorkspace({ hotel, token, onLogout, onNavigateAdm
         {/* --------------------------------------------------------- */}
         {activeTab === 'activity' && (
           <div className="space-y-6 animate-fade-in">
+
+            {/* Limited-Time New Year Banner (Auto-hides after 2027-01-02 IST) */}
+            {['2027-01-01', '2027-01-02'].includes(getTodayStr(currentTime)) && (
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-950 via-[#0f172a] to-slate-950 text-white shadow-md border border-amber-400/25 px-6 py-4 sm:px-8 sm:py-5 no-print">
+                {/* Subtle ambient gold glow */}
+                <div className="pointer-events-none absolute -top-12 -right-12 w-48 h-48 rounded-full bg-amber-400/10 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-14 left-10 w-44 h-44 rounded-full bg-amber-300/10 blur-3xl" />
+                {/* Thin top accent line */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/60 to-transparent" />
+
+                <div className="relative z-10 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-11 h-11 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center flex-shrink-0">
+                      <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg sm:text-xl font-serif font-bold tracking-wide text-amber-200 leading-tight">
+                        Happy New Year 2027
+                      </h2>
+                      <p className="text-xs sm:text-[13px] text-slate-300 mt-0.5 font-normal">
+                        Wishing the entire <span className="font-semibold text-white">{hotel.name}</span> team a prosperous and successful year ahead.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="hidden sm:flex items-center gap-4 pl-6 border-l border-amber-400/20 flex-shrink-0">
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-[0.22em] text-amber-300/80 font-semibold">
+                        Jan 01
+                      </div>
+                      <div className="font-serif text-2xl font-bold tracking-[0.18em] text-amber-200/90 leading-none mt-0.5">
+                        2027
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Financial Collections Strip (Today's Collections & Pending Balances) - Hidden per user request */}
             {false && (
